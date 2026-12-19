@@ -38,6 +38,9 @@ jobs:
       - name: Apply detailed unique 3D building models
         run: python3 apply_city42.py
 
+      - name: Apply detailed management dashboard and custom sounds
+        run: python3 apply_city43.py
+
       - name: Upload editable project source
         uses: actions/upload-artifact@v4
         with:
