@@ -53,6 +53,9 @@ jobs:
       - name: Add city internet, VPN economy and resident reactions
         run: python3 apply_city47.py
 
+      - name: Add police patrol and interactive city crime incidents
+        run: python3 apply_city48.py
+
       - name: Validate game JavaScript syntax
         run: |
           python3 - <<'PY'
