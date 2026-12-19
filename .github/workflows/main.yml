@@ -27,11 +27,22 @@ jobs:
       - name: Extract Android project
         run: |
           unzip -q urban_tycoon_android_bundle.zip -d .
-          ls -la
+          echo "Files after extraction:"
+          find . -maxdepth 5 -type f | head -n 150
 
-      - name: Build APK
+      - name: Find and build Android project
         run: |
-          cd urban_tycoon_android
+          GRADLEW=$(find . -type f -name gradlew | head -n 1)
+
+          if [ -z "$GRADLEW" ]; then
+            echo "ERROR: gradlew not found"
+            exit 1
+          fi
+
+          PROJECT_DIR=$(dirname "$GRADLEW")
+          echo "Project directory: $PROJECT_DIR"
+
+          cd "$PROJECT_DIR"
           chmod +x gradlew
           ./gradlew assembleDebug
 
@@ -39,5 +50,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Urban-Tycoon-APK
-          path: urban_tycoon_android/app/build/outputs/apk/debug/*.apk
+          path: '**/app/build/outputs/apk/debug/*.apk'
           if-no-files-found: error
+
