@@ -378,3 +378,11 @@ g=Path("urban_tycoon_android/app/build.gradle")
 gradle=g.read_text(encoding="utf-8").replace("versionCode 3","versionCode 4").replace("versionName '3.0-webgl'","versionName '4.0-ultra-city'")
 g.write_text(gradle,encoding="utf-8")
 print("URBAN TYCOON 4.0 ultra city patch applied")
+
+# This build uses its own package id so it can be installed beside the earlier 3D APK
+# even when CI creates a fresh Android debug-signing key for each build.
+gradle=g.read_text(encoding="utf-8").replace("applicationId 'com.urbantycoon.neon3d'","applicationId 'com.urbantycoon.neon4'")
+g.write_text(gradle,encoding="utf-8")
+manifest=Path("urban_tycoon_android/app/src/main/AndroidManifest.xml")
+ms=manifest.read_text(encoding="utf-8").replace('android:label="URBAN TYCOON 3D"','android:label="URBAN TYCOON ULTRA"')
+manifest.write_text(ms,encoding="utf-8")
