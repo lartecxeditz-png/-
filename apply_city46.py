@@ -39,7 +39,7 @@ tree = r"""
   }
  }
 """
-s,n=re.subn(r"function tree\\(g,x,z,scale=1\\)\\s*\\{.*?\\n\\s*\\}\\s*(?=function addBuilding)",tree+"\\n ",s,count=1,flags=re.S)
+s,n=re.subn(r"function tree\(g,x,z,scale=1\)\s*\{.*?\n\s*\}\s*(?=function addBuilding)",tree+"\n ",s,count=1,flags=re.S)
 if n!=1:
  raise RuntimeError(f"Optimized tree replacement failed: {n}")
 
