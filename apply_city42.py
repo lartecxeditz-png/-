@@ -157,3 +157,5 @@ if n != 1:
 
 p.write_text(s, encoding="utf-8")
 print("Detailed unique 3D building models applied")
+
+# Rebuild with the detailed-model workflow step enabled.
