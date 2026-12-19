@@ -44,6 +44,9 @@ jobs:
       - name: Apply textured trees and natural foliage
         run: python3 apply_city44.py
 
+      - name: Apply detailed population and resident migration system
+        run: python3 apply_city45.py
+
       - name: Upload editable project source
         uses: actions/upload-artifact@v4
         with:
