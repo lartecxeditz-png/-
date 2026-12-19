@@ -99,3 +99,60 @@ g.write_text(gs, encoding="utf-8")
 m = Path("urban_tycoon_android/app/src/main/AndroidManifest.xml")
 ms = m.read_text(encoding="utf-8").replace('android:label="URBAN TYCOON"', 'android:label="URBAN TYCOON NEON"')
 m.write_text(ms, encoding="utf-8")
+
+
+# Expanded lots, resale and launcher branding.
+from pathlib import Path
+h=Path("urban_tycoon_android/app/src/main/assets/index.html")
+s=h.read_text(encoding="utf-8")
+s=s.replace("plots:12","plots:20")
+s=s.replace("for(let z=0;z<4;z++)for(let x=0;x<3;x++)","for(let z=0;z<5;z++)for(let x=0;x<4;x++)")
+s=s.replace("for(let z=0;z<4;z++)for(let xx=0;xx<3;xx++)","for(let z=0;z<5;z++)for(let xx=0;xx<4;xx++)")
+s=s.replace("t.z*3+t.x","t.z*4+t.x").replace("z*3+x","z*4+x").replace("z*3+xx","z*4+xx")
+s=s.replace("for(let z=0;z<=4;z++)","for(let z=0;z<=5;z++)").replace("for(let x=0;x<=3;x++)","for(let x=0;x<=4;x++)")
+s=s.replace("function tileCenter(x,z){return {x:(x-1)*2.1,z:(z-1.5)*2.1}}","function tileCenter(x,z){return {x:(x-1.5)*1.75,z:(z-2)*1.75}}")
+s=s.replace("const c=t.c,sz=1.88;","const c=t.c,sz=1.55;")
+s=s.replace("x:360+rx*75*cityZoom","x:360+rx*62*cityZoom").replace(")*75*cityZoom",")*62*cityZoom")
+s=s.replace("const zz=-4.2+z*2.1,a=project3D(-4.25,-.025,zz),b=project3D(4.25,-.025,zz);","const zz=-4.375+z*1.75,a=project3D(-4,-.025,zz),b=project3D(4,-.025,zz);")
+s=s.replace("const xx=-3.15+x*2.1,a=project3D(xx,-.03,-4.45),b=project3D(xx,-.03,4.45);","const xx=-3.5+x*1.75,a=project3D(xx,-.03,-4.6),b=project3D(xx,-.03,4.6);")
+s=s.replace("const lane=(i%3-1)*2.1,phase=","const lane=(i%3-1)*1.75,phase=")
+s=s.replace("const phase=(now/3600+i*.137)%1,x=-3.0+phase*6,z=(Math.floor(i/2)-1.5)*2.1+(i%2?.72:-.72);","const phase=(now/3600+i*.137)%1,x=-3.3+phase*6.6,z=(Math.floor(i/2)-1.5)*1.75+(i%2?.58:-.58);")
+for a,b in {"icon:'☕'":"icon:'🥐'","icon:'🛒'":"icon:'🏬'","icon:'🚘'":"icon:'🫧'","icon:'🍽️'":"icon:'🍜'","icon:'🏠'":"icon:'🏡'","icon:'🏨'":"icon:'🛎️'","icon:'🌳'":"icon:'🌲'","icon:'🗼'":"icon:'🌃'","icon:'🏫'":"icon:'🎓'","icon:'✈️'":"icon:'🛫'"}.items(): s=s.replace(a,b)
+a=s.find("else if(buildingAt(s.district,best)){")
+if a>=0:
+    b=s.find(";$('upgradePlot').onclick=()=>upgradeBuilding(best)}",a)
+    if b>=0: s=s[:a]+"else if(buildingAt(s.district,best)){showOccupiedSelection(best)}"+s[b+len(";$('upgradePlot').onclick=()=>upgradeBuilding(best)}"):]
+if "function showOccupiedSelection(p)" not in s:
+    p=s.find("\nfunction build(")
+    s=s[:p]+"""
+function showOccupiedSelection(p){
+ const id=buildingAt(s.district,p),b=buildings.find(v=>v.id===id);if(!b)return;
+ const refund=Math.floor(b.cost*.65);
+ $('selection').innerHTML='<div class="sico">'+b.icon+'</div><div class="sinfo"><b>'+b.name+'</b><small>+$'+fmt(b.rate*s.mult)+' / сек · Участок '+(p+1)+'</small></div><button class="primary" id="upgradePlot">Улучшить</button><button class="sellbtn" id="sellPlot">Продать<br>+$'+fmt(refund)+'</button>';
+ $('upgradePlot').onclick=()=>upgradeBuilding(p);$('sellPlot').onclick=()=>sellBuilding(p);
+}
+""" + s[p:]
+if "function sellBuilding(p)" not in s:
+    p=s.find("function upgradeBuilding(p){")
+    s=s[:p]+"""function sellBuilding(p){
+ const k=key(s.district,p),id=s.plots[k],b=buildings.find(v=>v.id===id);if(!b)return;
+ const refund=Math.floor(b.cost*.65);s.cash+=refund;delete s.plots[k];if(s.construction)delete s.construction[k];
+ note('Продано: '+b.name+' · возвращено $'+fmt(refund));beep(420,.12);toast('Участок освобождён · +$'+fmt(refund));s.selected=k;render();save();
+}
+""" + s[p:]
+s=s.replace("}else if(!buildingAt(s.district,Number(s.selected.split('_')[1])))showSelection()}","}else{const p=Number(s.selected.split('_')[1]);if(buildingAt(s.district,p))showOccupiedSelection(p);else showSelection()}}")
+s=s.replace(".selected{display:flex;"," .sellbtn{border:1px solid #a855f7;background:linear-gradient(135deg,#3b174c,#251331);color:#f5d0fe;border-radius:10px;padding:8px 9px;font-size:9px;font-weight:900;white-space:nowrap}.selected{display:flex;")
+h.write_text(s,encoding="utf-8")
+res=Path("urban_tycoon_android/app/src/main/res/drawable");res.mkdir(parents=True,exist_ok=True)
+(res/"ic_launcher.xml").write_text('''<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+<path android:fillColor="#0A0712" android:pathData="M0,0h108v108h-108z"/>
+<path android:fillColor="#1B1030" android:pathData="M0,72L108,35v73H0z"/>
+<path android:fillColor="#7C3AED" android:pathData="M8,79h15V57h12v22h8V43h13v36h8V52h12v27h8V34h15v45h6v29H8z"/>
+<path android:fillColor="#C084FC" android:pathData="M8,79h15V57h12v22h8V43h13v36h8V52h12v27h8V34h15v45h6v4H8z"/>
+<path android:fillColor="#F3E8FF" android:pathData="M15,63h3v5h-3zM28,63h3v5h-3zM47,50h3v5h-3zM55,50h3v5h-3zM69,59h3v5h-3zM77,59h3v5h-3zM90,42h3v5h-3zM98,42h3v5h-3z"/>
+<path android:fillColor="#FFFFFF" android:pathData="M17,14h74v4H17zM29,22h8v20h-8zM37,22h8v20h-8zM45,22h8v20h-8zM57,22h8v20h-8zM65,22h8v20h-8zM73,22h8v20h-8z"/>
+</vector>''',encoding="utf-8")
+m=Path("urban_tycoon_android/app/src/main/AndroidManifest.xml")
+ms=m.read_text(encoding="utf-8").replace('android:label="URBAN TYCOON NEON"','android:label="URBAN TYCOON NEON" android:icon="@drawable/ic_launcher" android:roundIcon="@drawable/ic_launcher"')
+m.write_text(ms,encoding="utf-8")
