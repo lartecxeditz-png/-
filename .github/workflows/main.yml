@@ -24,8 +24,10 @@ jobs:
           packages: platform-tools
 
       - name: Extract Android project
-        run: |
-          unzip -q urban_tycoon_android_bundle.zip -d .
+        run: unzip -q urban_tycoon_android_bundle.zip -d .
+
+      - name: Apply violet neon redesign
+        run: python3 apply_neon_redesign.py
 
       - name: Upload editable project source
         uses: actions/upload-artifact@v4
