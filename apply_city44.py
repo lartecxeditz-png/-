@@ -56,7 +56,7 @@ tree = r"""
   }
  }
 """
-s,n=re.subn(r" function tree\(g,x,z,scale=1\)\{.*?\n \}\n function addBuilding",tree+"\n function addBuilding",s,count=1,flags=re.S)
+s,n=re.subn(r"function tree\(g,x,z,scale=1\)\s*\{.*?\n\s*\}\s*(?=function addBuilding)",tree+"\n function addBuilding",s,count=1,flags=re.S)
 if n!=1:
  raise RuntimeError(f"Tree renderer replacement failed: {n}")
 p.write_text(s,encoding="utf-8")
