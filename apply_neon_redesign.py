@@ -86,3 +86,16 @@ s = s.replace("<button class=\"primary\" onclick=\"document.getElementById('cata
 
 p.write_text(s, encoding="utf-8")
 print("Neon redesign applied:", p)
+
+
+# Install as a separate app beside the original, preserving its local save.
+g = Path("urban_tycoon_android/app/build.gradle")
+gs = g.read_text(encoding="utf-8")
+gs = gs.replace("applicationId 'com.urbantycoon.game'", "applicationId 'com.urbantycoon.neon'")
+gs = gs.replace("versionCode 1", "versionCode 2")
+gs = gs.replace("versionName '1.0'", "versionName '2.0-neon'")
+g.write_text(gs, encoding="utf-8")
+
+m = Path("urban_tycoon_android/app/src/main/AndroidManifest.xml")
+ms = m.read_text(encoding="utf-8").replace('android:label="URBAN TYCOON"', 'android:label="URBAN TYCOON NEON"')
+m.write_text(ms, encoding="utf-8")
