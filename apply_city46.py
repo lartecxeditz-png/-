@@ -55,8 +55,16 @@ replacements=[
   "if(now-lastFrame<33){requestAnimationFrame(frame);return}lastFrame=now;")
 ]
 for old,new in replacements:
- if old not in s: raise RuntimeError("Renderer performance anchor not found: "+old[:80])
- s=s.replace(old,new,1)
+ if old in s:
+  s=s.replace(old,new,1)
+ elif old.startswith("Math.min(window.devicePixelRatio"):
+  s,n=re.subn(r"Math.min\\(window.devicePixelRatio\\|\\|1,[0-9.]+\\)",new,s,count=1)
+  if n!=1: raise RuntimeError("Could not locate device pixel ratio setting")
+ elif old.startswith("if(now-lastFrame"):
+  s,n=re.subn(r"if\\(now-lastFrame<\\d+\\)\\{requestAnimationFrame\\(frame\\);return\\}lastFrame=now;",new,s,count=1)
+  if n!=1: raise RuntimeError("Could not locate render frame cap")
+ else:
+  raise RuntimeError("Renderer performance anchor not found: "+old[:80])
 
 p.write_text(s,encoding="utf-8")
 print("URBAN TYCOON 4.6 low-poly foliage and mobile GPU optimizations applied")
