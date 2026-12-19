@@ -91,13 +91,13 @@ print("Neon redesign applied:", p)
 # Install as a separate app beside the original, preserving its local save.
 g = Path("urban_tycoon_android/app/build.gradle")
 gs = g.read_text(encoding="utf-8")
-gs = gs.replace("applicationId 'com.urbantycoon.game'", "applicationId 'com.urbantycoon.neon'")
-gs = gs.replace("versionCode 1", "versionCode 2")
-gs = gs.replace("versionName '1.0'", "versionName '2.0-neon'")
+gs = gs.replace("applicationId 'com.urbantycoon.game'", "applicationId 'com.urbantycoon.neon3d'")
+gs = gs.replace("versionCode 1", "versionCode 3")
+gs = gs.replace("versionName '1.0'", "versionName '3.0-webgl'")
 g.write_text(gs, encoding="utf-8")
 
 m = Path("urban_tycoon_android/app/src/main/AndroidManifest.xml")
-ms = m.read_text(encoding="utf-8").replace('android:label="URBAN TYCOON"', 'android:label="URBAN TYCOON NEON"')
+ms = m.read_text(encoding="utf-8").replace('android:label="URBAN TYCOON"', 'android:label="URBAN TYCOON 3D"')
 m.write_text(ms, encoding="utf-8")
 
 
