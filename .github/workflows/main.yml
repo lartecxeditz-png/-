@@ -41,6 +41,9 @@ jobs:
       - name: Apply detailed management dashboard and custom sounds
         run: python3 apply_city43.py
 
+      - name: Apply textured trees and natural foliage
+        run: python3 apply_city44.py
+
       - name: Upload editable project source
         uses: actions/upload-artifact@v4
         with:
