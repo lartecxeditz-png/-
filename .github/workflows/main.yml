@@ -47,6 +47,20 @@ jobs:
       - name: Apply detailed population and resident migration system
         run: python3 apply_city45.py
 
+      - name: Validate game JavaScript syntax
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p=Path('urban_tycoon_android/app/src/main/assets/index.html')
+          html=p.read_text(encoding='utf-8')
+          scripts=re.findall(r'<script[^>]*>(.*?)</script>',html,re.S)
+          if not scripts:
+              raise SystemExit('No game script found')
+          Path('/tmp/urban-tycoon-check.js').write_text('\\n'.join(scripts),encoding='utf-8')
+          PY
+          node --check /tmp/urban-tycoon-check.js
+
       - name: Upload editable project source
         uses: actions/upload-artifact@v4
         with:
