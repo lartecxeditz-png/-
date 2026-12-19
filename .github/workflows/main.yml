@@ -47,6 +47,9 @@ jobs:
       - name: Apply detailed population and resident migration system
         run: python3 apply_city45.py
 
+      - name: Optimize low-poly trees and mobile GPU rendering
+        run: python3 apply_city46.py
+
       - name: Validate game JavaScript syntax
         run: |
           python3 - <<'PY'
