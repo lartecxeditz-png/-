@@ -69,7 +69,7 @@ function initCity3D(){
   const col=Array.isArray(color)?color:hex(color);
   for(const q of [a,b,c]){g.p.push(q[0],q[1],q[2]);g.n.push(nx,ny,nz);g.c.push(col[0],col[1],col[2])}
  }
- function quad(g,a,b,c,d,color){tri(g,a,b,c,color);tri(g,a,c,d,color)}
+ function quad(g,a,b,c,d,color){tri(g,a,c,b,color);tri(g,a,d,c,color)}
  function box(g,x,y,z,w,h,d,color){
   const x0=x-w/2,x1=x+w/2,y0=y-h/2,y1=y+h/2,z0=z-d/2,z1=z+d/2;
   quad(g,[x0,y1,z1],[x1,y1,z1],[x1,y0,z1],[x0,y0,z1],color);
@@ -155,7 +155,7 @@ function initCity3D(){
    for(let i=0;i<5;i++){const tx=x+((i%3)-1)*.34,tz=z+(Math.floor(i/3)-.5)*.42;tree(g,tx,tz,.75+(i%2)*.12)}
    box(g,x,.09,z,1.18,.05,.10,'#b5a0d4');
   }
-  if(plot===s.selected){box(g,x,.105,z,w+.22,.035,d+.22,'#f0abfc')}
+  if(String(s.district)+'_'+plot===String(s.selected)){box(g,x,.105,z,w+.22,.035,d+.22,'#f0abfc')}
  }
  function camera(){
   const yaw=cityYaw,pitch=.72,dist=12.5/Math.max(.65,cityZoom),cp=Math.cos(pitch),sp=Math.sin(pitch);
