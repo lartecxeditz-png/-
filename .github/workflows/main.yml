@@ -56,6 +56,9 @@ jobs:
       - name: Add police patrol and interactive city crime incidents
         run: python3 apply_city48.py
 
+      - name: Cache WebGL geometry and tune mobile GPU rendering
+        run: python3 apply_city49.py
+
       - name: Validate game JavaScript syntax
         run: |
           python3 - <<'PY'
