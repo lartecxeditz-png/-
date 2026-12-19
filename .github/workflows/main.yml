@@ -50,6 +50,9 @@ jobs:
       - name: Optimize low-poly trees and mobile GPU rendering
         run: python3 apply_city46.py
 
+      - name: Add city internet, VPN economy and resident reactions
+        run: python3 apply_city47.py
+
       - name: Validate game JavaScript syntax
         run: |
           python3 - <<'PY'
