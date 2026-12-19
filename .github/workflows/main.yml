@@ -27,14 +27,12 @@ jobs:
       - name: Extract Android project
         run: |
           unzip -q urban_tycoon_android_bundle.zip -d .
-          echo "Project files:"
-          find urban_tycoon_android -maxdepth 5 -type f | head -n 150
 
-      - name: Install Gradle
+      - name: Install Gradle 8.9
         run: |
-          wget https://services.gradle.org/distributions/gradle-8.7-bin.zip
-          unzip -q gradle-8.7-bin.zip -d "$HOME"
-          echo "$HOME/gradle-8.7/bin" >> "$GITHUB_PATH"
+          wget https://services.gradle.org/distributions/gradle-8.9-bin.zip
+          unzip -q gradle-8.9-bin.zip -d "$HOME"
+          echo "$HOME/gradle-8.9/bin" >> "$GITHUB_PATH"
 
       - name: Build APK
         run: |
@@ -47,5 +45,4 @@ jobs:
           name: Urban-Tycoon-APK
           path: urban_tycoon_android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
-
 
