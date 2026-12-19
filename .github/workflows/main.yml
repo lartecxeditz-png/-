@@ -29,6 +29,9 @@ jobs:
       - name: Apply violet neon redesign
         run: python3 apply_neon_redesign.py
 
+      - name: Apply custom WebGL 3D city renderer
+        run: python3 apply_city3d.py
+
       - name: Upload editable project source
         uses: actions/upload-artifact@v4
         with:
