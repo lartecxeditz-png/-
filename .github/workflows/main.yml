@@ -35,6 +35,9 @@ jobs:
       - name: Apply fair progression and performance tuning
         run: python3 apply_city41.py
 
+      - name: Apply detailed unique 3D building models
+        run: python3 apply_city42.py
+
       - name: Upload editable project source
         uses: actions/upload-artifact@v4
         with:
