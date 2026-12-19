@@ -87,7 +87,7 @@ s=s[:start]+pop+s[end:]
 
 # Refresh the dashboard and expose detailed population accounting.
 s=s.replace("$('dashPopulation').textContent=fmt(pop);",
-            "$('dashPopulation').textContent=fmt(pop);\\n $('dashSatisfaction').textContent=Math.round(s.populationLedger.satisfaction)+'%';",1)
+            "$('dashPopulation').textContent=fmt(pop);\n $('dashSatisfaction').textContent=Math.round(s.populationLedger.satisfaction)+'%';",1)
 
 old="""}else if(commandTab==='residents'){
   rows=[['Расчётное население',fmt(pop)+' жителей'],['Рейтинг города',Math.round(s.rating||72)+'/100'],['Уровень города',String(s.level)],['Постройки для жилья',String((counts.house||0)+(counts.apartments||0))],['Общественные здания',String((counts.school||0)+(counts.hospital||0)+(counts.library||0)+(counts.park||0))],['Запрос жителей',s.cityEvent?.title||'Следующая цель появится по мере развития']];
