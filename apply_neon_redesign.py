@@ -156,3 +156,180 @@ res=Path("urban_tycoon_android/app/src/main/res/drawable");res.mkdir(parents=Tru
 m=Path("urban_tycoon_android/app/src/main/AndroidManifest.xml")
 ms=m.read_text(encoding="utf-8").replace('android:label="URBAN TYCOON NEON"','android:label="URBAN TYCOON NEON" android:icon="@drawable/ic_launcher" android:roundIcon="@drawable/ic_launcher"')
 m.write_text(ms,encoding="utf-8")
+
+
+# Road construction mode, connected-road traffic, and distinct house models.
+from pathlib import Path
+p=Path("urban_tycoon_android/app/src/main/assets/index.html")
+s=p.read_text(encoding="utf-8")
+
+# Road controls under the map.
+mapline='<div class="mapbottom"><small id="plotHint">Выбери свободный участок, чтобы построить здание.</small><button class="softbtn" id="rotate">⟳ Вращать город</button></div>'
+controls='<div class="mapbottom"><small id="plotHint">Выбери участок или включи режим дорог.</small><button class="softbtn" id="rotate">⟳ Вращать город</button></div><div class="roadtools"><button class="roadtool" id="roadMode">🛣 Строить дороги</button><button class="roadtool" id="roadErase">⌫ Снос дорог</button><span id="roadCost">Сегмент: $45</span></div>'
+s=s.replace(mapline,controls)
+
+# Styling for the road controls.
+s=s.replace('</head>','''<style>
+.roadtools{display:flex;gap:7px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.roadtool{flex:1;min-width:120px;border:1px solid #70459a;background:linear-gradient(135deg,#261638,#160f22);color:#e9d5ff;border-radius:10px;padding:10px 8px;font-size:10px;font-weight:900}
+.roadtool.active{background:linear-gradient(135deg,#a855f7,#6d28d9);border-color:#d8b4fe;color:white;box-shadow:0 0 16px #9333ea66}
+#roadCost{font-size:9px;color:#c4b5fd;padding:0 4px}
+</style></head>''')
+
+# Save road segments per city. Existing saves receive a simple starter cross.
+s=s.replace("sound:true,savedAt:Date.now()", "sound:true,roads:['H:2:0','H:2:1','H:2:2','H:2:3','V:0:2','V:1:2','V:2:2','V:3:2','V:4:2'],savedAt:Date.now()")
+s=s.replace("s.construction=s.construction||{};", "s.construction=s.construction||{};s.roads=s.roads||['H:2:0','H:2:1','H:2:2','H:2:3','V:0:2','V:1:2','V:2:2','V:3:2','V:4:2'];")
+
+# Replace fixed decorative road grid with player-owned road segments only.
+start=s.find("  // Roads between the blocks.")
+end=s.find("  // Buildings rise from their lots.",start)
+if start>=0 and end>start:
+    s=s[:start]+"  // Player-built connected road network.\n  drawRoadNetwork(ctx);\n"+s[end:]
+
+# Replace free-roaming traffic with cars attached to the road graph.
+start=s.find("  // Moving cars on the streets.")
+end=s.find("  // Pedestrians walking along sidewalks.",start)
+if start>=0 and end>start:
+    s=s[:start]+"  // Vehicles follow connected road segments only.\n  drawTraffic(ctx,now);\n"+s[end:]
+
+# Insert road graph and road editor helpers before nearestPlot.
+anchor="function nearestPlot(clientX,clientY){"
+helpers=r'''
+const ROAD_COST=45;
+let roadMode=false,roadErase=false;
+const roadNode=(x,z)=>({x:-3.5+x*1.75,z:-4.375+z*1.75});
+function roadEnds(id){
+ const a=id.split(':'),type=a[0],z=Number(a[1]),x=Number(a[2]);
+ if(type==='H')return [roadNode(x,z),roadNode(x+1,z)];
+ return [roadNode(x,z),roadNode(x,z+1)];
+}
+function allRoadEdges(){
+ const out=[];
+ for(let z=0;z<=5;z++)for(let x=0;x<4;x++)out.push('H:'+z+':'+x);
+ for(let z=0;z<5;z++)for(let x=0;x<=4;x++)out.push('V:'+z+':'+x);
+ return out;
+}
+function drawRoadNetwork(ctx){
+ ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+ for(const id of (s.roads||[])){
+  const [a,b]=roadEnds(id),p=project3D(a.x,-.035,a.z),q=project3D(b.x,-.035,b.z);
+  ctx.strokeStyle='#05040a';ctx.lineWidth=19*cityZoom;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();
+  ctx.strokeStyle='#332044';ctx.lineWidth=14*cityZoom;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();
+  ctx.strokeStyle='#8b5cf6';ctx.globalAlpha=.72;ctx.lineWidth=1.5*cityZoom;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();
+  ctx.globalAlpha=.85;ctx.strokeStyle='#d8b4fe';ctx.lineWidth=.8*cityZoom;ctx.setLineDash([7*cityZoom,10*cityZoom]);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();ctx.setLineDash([]);
+ }
+ ctx.restore();
+}
+function nearestRoadSegment(ev){
+ const r=cityCanvas.getBoundingClientRect(),x=(ev.clientX-r.left)*cityCanvas.width/r.width,y=(ev.clientY-r.top)*cityCanvas.height/r.height;
+ let best=null,dist=Infinity;
+ for(const id of allRoadEdges()){
+  const [a,b]=roadEnds(id),pa=project3D(a.x,0,a.z),pb=project3D(b.x,0,b.z);
+  const mx=(pa.x+pb.x)/2,my=(pa.y+pb.y)/2,d=Math.hypot(mx-x,(my-y)*1.1);
+  if(d<dist){dist=d;best=id}
+ }
+ return dist<32?best:null;
+}
+function handleRoadTap(ev){
+ const id=nearestRoadSegment(ev);if(!id){toast('Нажми ближе к линии между перекрёстками');return}
+ const idx=s.roads.indexOf(id);
+ if(roadErase){
+  if(idx<0){toast('Здесь нет дороги');return}
+  s.roads.splice(idx,1);s.cash+=Math.floor(ROAD_COST*.25);toast('Дорога удалена · возвращено $'+Math.floor(ROAD_COST*.25));note('Дорожный сегмент демонтирован');
+ }else{
+  if(idx>=0){toast('Дорога уже проложена');return}
+  if(s.cash<ROAD_COST){toast('Нужно $'+ROAD_COST+' на участок дороги');return}
+  s.cash-=ROAD_COST;s.roads.push(id);toast('Дорожный сегмент построен');note('Построен новый участок дороги');
+ }
+ save();renderStats();drawMap();
+}
+function setRoadMode(erase){
+ roadMode=!roadMode||roadErase!==erase;roadErase=erase;
+ $('roadMode').classList.toggle('active',roadMode&&!erase);
+ $('roadErase').classList.toggle('active',roadMode&&erase);
+ $('plotHint').textContent=roadMode?(erase?'Нажимай на дорогу, чтобы снести её.':'Нажимай между перекрёстками, чтобы проложить дорогу.'):'Выбери участок или включи режим дорог.';
+ toast(roadMode?(erase?'Режим сноса дорог':'Режим строительства дорог'):'Режим дорог выключен');
+}
+$('roadMode').onclick=()=>setRoadMode(false);
+$('roadErase').onclick=()=>setRoadMode(true);
+
+let trafficCars=[];
+function roadNeighbors(node){
+ const [x,z]=node.split(':').map(Number),out=[];
+ for(const id of (s.roads||[])){
+  const parts=id.split(':'),type=parts[0],rz=Number(parts[1]),rx=Number(parts[2]);
+  let a,b;
+  if(type==='H'){a=rx+':'+rz;b=(rx+1)+':'+rz}
+  else{a=rx+':'+rz;b=rx+':'+(rz+1)}
+  if(a===node)out.push({id,to:b,from:a});
+  else if(b===node)out.push({id,to:a,from:b});
+ }
+ return out;
+}
+function startCar(car){
+ const edges=s.roads||[];if(!edges.length){car.edge=null;return}
+ const id=edges[Math.floor(Math.random()*edges.length)],parts=id.split(':'),z=Number(parts[1]),x=Number(parts[2]);
+ const a=parts[0]==='H'?x+':'+z:x+':'+z,b=parts[0]==='H'?(x+1)+':'+z:x+':'+(z+1);
+ car.from=a;car.to=b;car.edge=id;car.t=Math.random();car.speed=.18+Math.random()*.10;
+}
+function drawTraffic(ctx,now){
+ if(!s.roads||!s.roads.length){trafficCars=[];return}
+ while(trafficCars.length<5){const c={};startCar(c);trafficCars.push(c)}
+ trafficCars=trafficCars.filter(c=>c.edge&&s.roads.includes(c.edge));
+ while(trafficCars.length<5){const c={};startCar(c);trafficCars.push(c)}
+ const dt=Math.min(.05,Math.max(0,(now-(drawTraffic.last||now))/1000));drawTraffic.last=now;
+ for(let i=0;i<trafficCars.length;i++){
+  const car=trafficCars[i];car.t+=dt*car.speed;
+  if(car.t>=1){
+   const at=car.to,opts=roadNeighbors(at).filter(e=>e.id!==car.edge);
+   const choices=opts.length?opts:roadNeighbors(at);
+   if(!choices.length){startCar(car);continue}
+   const e=choices[Math.floor(Math.random()*choices.length)];car.from=e.from;car.to=e.to;car.edge=e.id;car.t=0;
+  }
+  const [ax,az]=car.from.split(':').map(Number),[bx,bz]=car.to.split(':').map(Number);
+  const a=roadNode(ax,az),b=roadNode(bx,bz),x=a.x+(b.x-a.x)*car.t,z=a.z+(b.z-a.z)*car.t;
+  const horizontal=az===bz;
+  cube3(ctx,x,.08,z,horizontal?.30:.19,.12,horizontal?.17:.30,['#f6c75c','#e7f2ef','#e47f70','#65c5d5','#d7d5ff'][i],false);
+  const head=project3D(x,.22,z);ctx.fillStyle='#f5d0fe';ctx.globalAlpha=.8;ctx.fillRect(head.x-2,head.y,4,2);ctx.globalAlpha=1;
+ }
+}
+'''
+s=s.replace(anchor,helpers+"\n"+anchor)
+
+# Road mode takes priority over plot selection.
+s=s.replace("function plotClick(ev){\n  const best=nearestPlot", "function plotClick(ev){\n  if(roadMode){handleRoadTap(ev);return}\n  const best=nearestPlot")
+
+# Make the building silhouettes more varied; houses receive a pitched roof and windows.
+anchor="function shade(hex,amt){"
+house=r'''
+function drawBuildingModel(ctx,b,c,h,selected,now){
+ const isHouse=b.id==='house',isCafe=b.id==='cafe',isShop=b.id==='shop';
+ const w=b.id==='tower'?.72:b.id==='stadium'?1.25:b.id==='apartments'?1.12:isHouse?.88:.98;
+ const d=b.id==='stadium'?1.12:isHouse?.82:.90;
+ const bodyH=isHouse?h*.78:h;
+ cube3(ctx,c.x,0,c.z,w,bodyH,d,b.color,selected);
+ if(isHouse){
+  const e=bodyH,ridge=bodyH+.30,half=w/2,dep=d/2;
+  const f1=[project3D(c.x-half,e,c.z-dep),project3D(c.x+half,e,c.z-dep),project3D(c.x+half,ridge,c.z),project3D(c.x-half,ridge,c.z)];
+  const f2=[project3D(c.x-half,e,c.z+dep),project3D(c.x+half,e,c.z+dep),project3D(c.x+half,ridge,c.z),project3D(c.x-half,ridge,c.z)];
+  face3(ctx,f1,'#c084fc','#e9d5ff');face3(ctx,f2,'#7e22ce','#c084fc');
+  const g=[project3D(c.x+half,e,c.z-dep),project3D(c.x+half,e,c.z+dep),project3D(c.x+half,ridge,c.z)];
+  face3(ctx,g,'#a855f7','#e9d5ff');
+  const win=project3D(c.x+.18,bodyH*.42,c.z+dep+.01);ctx.fillStyle='#f5d0fe';ctx.fillRect(win.x-3,win.y-4,6,7);
+  const door=project3D(c.x-.20,bodyH*.27,c.z+dep+.02);ctx.fillStyle='#2b1740';ctx.fillRect(door.x-3,door.y-5,6,10);
+ }else if(isCafe||isShop){
+  const sign=project3D(c.x,bodyH*.72,c.z+d/2+.015);
+  ctx.fillStyle=isCafe?'#f0abfc':'#c4b5fd';ctx.fillRect(sign.x-12*cityZoom,sign.y-4*cityZoom,24*cityZoom,6*cityZoom);
+  ctx.fillStyle='#170d24';ctx.font='bold '+Math.max(6,7*cityZoom)+'px sans-serif';ctx.textAlign='center';ctx.fillText(isCafe?'CAFE':'SHOP',sign.x,sign.y+1*cityZoom);
+ }
+}
+'''
+s=s.replace(anchor,house+"\n"+anchor)
+
+# Replace the generic one-size-fits-all building body with the dedicated model.
+s=s.replace("cube3(ctx,c.x,0,c.z,1.05,h,.9,b.color,k===s.selected);", "drawBuildingModel(ctx,b,c,h,k===s.selected,now);")
+
+# Increase plot click precision around the actual lot footprint.
+s=s.replace("return dist<76?best:null;", "return dist<58?best:null;")
+
+p.write_text(s,encoding="utf-8")
