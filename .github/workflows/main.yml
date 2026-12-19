@@ -1,4 +1,3 @@
-
 name: Build Urban Tycoon APK
 
 on:
@@ -28,6 +27,13 @@ jobs:
         run: |
           unzip -q urban_tycoon_android_bundle.zip -d .
 
+      - name: Upload editable project source
+        uses: actions/upload-artifact@v4
+        with:
+          name: Urban-Tycoon-Project-Source
+          path: urban_tycoon_android/
+          if-no-files-found: error
+
       - name: Install Gradle 8.9
         run: |
           wget https://services.gradle.org/distributions/gradle-8.9-bin.zip
@@ -45,4 +51,3 @@ jobs:
           name: Urban-Tycoon-APK
           path: urban_tycoon_android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
-
