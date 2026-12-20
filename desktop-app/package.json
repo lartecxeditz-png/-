@@ -1,0 +1,39 @@
+{
+  "name": "urban-tycoon-ultra",
+  "version": "1.0.0",
+  "private": true,
+  "description": "URBAN TYCOON ULTRA desktop edition",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build:win": "electron-builder --win portable --x64"
+  },
+  "devDependencies": {
+    "electron": "35.7.5",
+    "electron-builder": "26.0.12"
+  },
+  "build": {
+    "appId": "com.urbantycoon.ultra",
+    "productName": "URBAN TYCOON ULTRA",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "game/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ]
+    },
+    "portable": {
+      "artifactName": "URBAN-TYCOON-ULTRA.exe"
+    }
+  }
+}
