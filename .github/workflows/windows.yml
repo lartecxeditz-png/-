@@ -1,0 +1,72 @@
+name: Build URBAN TYCOON ULTRA for Windows
+
+on:
+  push:
+    paths:
+      - "urban_tycoon_android_bundle.zip"
+      - "apply_*.py"
+      - ".github/workflows/windows.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout game
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: desktop-app/package-lock.json
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Extract Android game source
+        shell: pwsh
+        run: Expand-Archive -Path urban_tycoon_android_bundle.zip -DestinationPath .
+
+      - name: Apply game systems and visual improvements
+        shell: bash
+        run: |
+          python apply_neon_redesign.py
+          python apply_city3d.py
+          python apply_city41.py
+          python apply_city42.py
+          python apply_city43.py
+          python apply_city44.py
+          python apply_city45.py
+          python apply_city46.py
+          python apply_city47.py
+          python apply_city48.py
+          python apply_city49.py
+
+      - name: Prepare desktop game files
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force desktop-app/game | Out-Null
+          Copy-Item -Path urban_tycoon_android/app/src/main/assets/* -Destination desktop-app/game -Recurse -Force
+
+      - name: Install desktop packaging tools
+        working-directory: desktop-app
+        run: npm install
+
+      - name: Build portable Windows EXE
+        working-directory: desktop-app
+        run: npm run build:win
+
+      - name: Upload Windows EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: URBAN-TYCOON-ULTRA-Windows
+          path: desktop-app/dist/*.exe
+          if-no-files-found: error
+          retention-days: 30
